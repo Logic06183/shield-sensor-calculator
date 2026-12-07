@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHIELD sensor calculator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: a working tool for a project team, calm and exact.
+   IDEA: an engineer's sizing sheet: dials on the left, the answer large on the right.
+   PICTURE: the live device count with its breakdown bar, then two charts that move with the dials.
+   COLOUR and TYPE: Wits PHR navy #0f1f2c and red #cd1a1b on near-white; Montserrat throughout.
+   LAYOUT: controls column + result column; charts in a row; country table and design check below. */
+:root{color-scheme:light dark;--bg:light-dark(#F3F4F5,#0b1620);--card:light-dark(#FBFCFC,#132636);--ink:light-dark(#0f1f2c,#E8EDF1);--soft:light-dark(#44535F,#A9B6C1);--rule:light-dark(#D3D9DE,#2A3D4E);--red:#cd1a1b;--redt:light-dark(#F3C9C9,#5a2226);--navy:light-dark(#0f1f2c,#9FB4C6);--g1:light-dark(#55636F,#7f92a3);--g2:light-dark(#8593A0,#5d7183);--g3:light-dark(#B8C2CB,#3f5466)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Montserrat,Calibri,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px);max-width:1320px;margin:0 auto}
+h1{font-size:clamp(28px,3.6vw,40px);line-height:1.08;margin:0 0 8px;font-weight:700;text-wrap:balance}
+h2{font-size:22px;margin:0 0 12px;font-weight:700}
+p{margin:0 0 10px}.soft{color:var(--soft)}.small{font-size:13.5px;color:var(--soft)}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:22px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;margin-top:20px}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+.ctl{display:grid;gap:14px}
+.ctl label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14.5px;font-weight:500}
+.ctl output{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctl small{grid-column:1/-1;font-size:13px;color:var(--soft);font-weight:400}
+input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--red);height:28px}
+.grp{font-size:13px;font-weight:700;color:var(--soft);margin-top:8px;border-top:1px solid var(--rule);padding-top:10px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+button{font:600 14px Montserrat,sans-serif;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--navy)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.scen{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:10px}
+.scen button{display:grid;gap:2px;text-align:left;padding:14px 16px;min-height:96px;font-weight:500;align-content:start}
+.scen button b{font-size:15px}.scen button strong{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.scen button span{font-size:13px;color:var(--soft);line-height:1.35}
+.scen button.on{border:2px solid var(--red);padding:13px 15px}
+.tog{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:500}.tog input{width:22px;height:22px;accent-color:var(--red)}
+.res{align-self:start}@media(min-width:901px){.res{position:sticky;top:16px}}
+.res .big{font-size:clamp(64px,9vw,112px);font-weight:700;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.res .unit{font-size:20px;font-weight:600;color:var(--soft)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.kpi{border-top:3px solid var(--navy);padding-top:8px}.kpi b{display:block;font-size:28px;font-variant-numeric:tabular-nums}.kpi span{font-size:13px;color:var(--soft)}
+.kpi.hit{border-color:var(--red)}
+.bar{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:14px 0 10px}
+.bar div{height:100%}
+.leg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;font-size:13.5px}
+.leg span{display:flex;gap:8px;align-items:center}.leg i{width:14px;height:14px;border-radius:3px;flex:none}
+.leg b{margin-left:auto;font-variant-numeric:tabular-nums}
+.warn{background:var(--redt);border-radius:10px;padding:10px 14px;font-size:14px;margin-top:10px}
+</style>
+<section class="band">
+<h1>How many sensors? Move the assumptions and watch the answer</h1>
+<p class="soft">The SHIELD decision rule from the method note (draft 0.3), live. It finds the corridors and sites per tier that hit your precision target in all four countries, with the fewest devices.</p>
+<h2 style="margin-top:22px">Start from a scenario</h2>
+<p class="small" style="margin-top:-6px">Click one to set every dial, then fine-tune below. Device counts are worked out live.</p>
+<div class="scen" id="scen" role="group" aria-label="Scenarios"></div>
+<p class="small" id="scenNote" style="margin-top:8px"></p>
+<div class="top">
+<div class="card ctl" id="ctl">
+<label>Precision target, each country and tier (95%)<output id="o_E"></output><input type="range" id="E" min="0.8" max="2.5" step="0.1"><small>Up: a looser target, so fewer corridors, sites and devices. Down: tighter, so more of each. The note suggests ±1.5 °C.</small></label>
+<div class="grp">How much sites differ</div>
+<label>Between-site spread<output id="o_sb"></output><input type="range" id="sb" min="0.5" max="3" step="0.1"><small>Up: stores differ more from each other, so each tier needs more sites. This moves the count most. Note: 1.5 °C, tested 1.0 to 2.5. Assumption.</small></label>
+<label>Between-corridor spread<output id="o_sc"></output><input type="range" id="sc" min="0.25" max="1.5" step="0.05"><small>Up: routes differ more, so extra corridors pay off and the rule adds them. Note: 0.75 °C. Assumption.</small></label>
+<label>Between-country spread<output id="o_tau"></output><input type="range" id="tau" min="0.25" max="2" step="0.05"><small>Up: countries differ more, so they borrow less from each other and each needs more of its own data. Note: 1.0 °C. Assumption.</small></label>
+<div class="grp">Noise at each site</div>
+<label>Month-to-month variation<output id="o_sw"></output><input type="range" id="sw" min="0.3" max="2" step="0.1"><small>Up: a site’s offset jumps around more from month to month, adding a little spread to every site.</small></label>
+<label>Autocorrelation between months<output id="o_rho"></output><input type="range" id="rho" min="0" max="0.8" step="0.05"><small>Up: hot months move together more, so three months carry less independent information.</small></label>
+<label>Months averaged (hot season)<output id="o_m"></output><input type="range" id="m" min="1" max="12" step="1"><small>Up: averaging over more months smooths the noise. 3 = hot season, 12 = annual mean.</small></label>
+<label>Logger accuracy (±)<output id="o_acc"></output><input type="range" id="acc" min="0.1" max="1" step="0.05"><small>Up: cruder loggers add error at every site. Usually a small effect.</small></label>
+<label>Outdoor reference error<output id="o_sr"></output><input type="range" id="sr" min="0" max="1.5" step="0.05"><small>Up: less trust in the outdoor side of the offset (ERA5-Land against the nearest reference), adding error everywhere.</small></label>
+<div class="grp">Losses and journeys</div>
+<label>Fixed loggers lost<output id="o_lf"></output><input type="range" id="lf" min="0" max="0.5" step="0.01"><small>Up: more spare fixed loggers bought to keep the same usable sites. Field studies lost 7% and 27%. Note: 20%.</small></label>
+<label>Travelling loggers lost<output id="o_lt"></output><input type="range" id="lt" min="0" max="0.6" step="0.01"><small>Up: more journey runs scheduled for the same usable runs, so more travelling loggers. Note: 35%.</small></label>
+<label>Chance each tier keeps its sites<output id="o_prob"></output><input type="range" id="prob" min="0.5" max="0.95" step="0.05"><small>Up: a safer margin against losses, so more loggers bought. Note: 80%.</small></label>
+<label>Usable journey runs per leg type and season<output id="o_runs"></output><input type="range" id="runs" min="0" max="5" step="1"><small>Up: better estimates of journey temperatures, at about 17 travelling loggers per country for 3 runs. 3 for estimation, 1 for breach checks, 0 for none.</small></label>
+<span class="tog"><input type="checkbox" id="port"><label for="port" style="display:block">Log the port or customs point (2 positions per country, plus spares)</label></span>
+<p class="small" style="margin:4px 0 0">Everything updates as you move a slider. Your settings are remembered in this browser only.</p>
+</div>
+<div class="card res" aria-live="polite">
+<div><span class="big" id="tot">–</span> <span class="unit">devices across four countries</span></div>
+<div class="kpis">
+<div class="kpi"><b id="kK">–</b><span>corridors per country</span></div>
+<div class="kpi"><b id="kN">–</b><span>usable sites per tier, per country</span></div>
+<div class="kpi hit"><b id="kH">–</b><span>achieved 95% half-width</span></div>
+</div>
+<div class="bar" id="bar" role="img" aria-label="Breakdown of devices"></div>
+<div class="leg" id="leg"></div>
+<div id="note"></div>
+<p class="small" style="margin-top:14px">Site-level spread for one site’s mean: <b id="sig">–</b>. Kathleen’s MVP is 62 devices on one corridor per country.</p>
+</div>
+</div>
+</section>
+<style>
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font-family:Montserrat,sans-serif}
+</style>
+<section class="band" style="padding-top:0">
+<div class="two">
+<div class="card"><h2>Devices against the target</h2><p class="small">The rule run at every target from ±1.0 to ±2.5 °C with your assumptions. The red dot is your current target.</p><div class="fig"><svg id="f1"></svg></div></div>
+<div class="card"><h2>Why corridors beat sites</h2><p class="small">Half-width of a country’s tier mean as sites are added, for one, two and three corridors, pooled across four countries.</p><div class="fig"><svg id="f2"></svg></div></div>
+</div>
+</section>
+<style>
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--soft);font-size:13px}
+tfoot td{font-weight:700}
+.scroll{overflow-x:auto}
+.chk{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin:8px 0 14px}
+.chk label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.chk input{font:16px Montserrat,sans-serif;width:110px;min-height:44px;padding:6px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink)}
+.chkout{font-size:15px}
+.chkout b{font-size:22px}
+</style>
+<section class="band" style="padding-top:0">
+<div class="two">
+<div class="card"><h2>By country</h2><div class="scroll"><table id="tbl"></table></div>
+<p class="small" style="margin-top:10px">Stores: Kenya’s 7 KEMSA depots are logged in full. Nigeria and India use 400 stores and Senegal 85 as the frame. Fixed to deploy includes loss allowance, census positions, outdoor references, hot-site duplicates and spares.</p></div>
+<div class="card"><h2>Check a design of your own</h2><p class="small">Pick corridors and usable sites per tier to see the precision. Kathleen’s MVP is about 1 corridor and 3 facility sites.</p>
+<div class="chk"><label>Corridors per country<input type="number" id="cK" min="1" max="10" value="1"></label><label>Usable sites per tier<input type="number" id="cN" min="1" max="60" value="3"></label></div>
+<div class="chkout" id="cOut"></div>
+<p class="small" style="margin-top:12px">Pooled assumes all four countries share the same design. On its own is one country’s data with no borrowing.</p></div>
+</div>
+<p class="small" style="margin-top:18px">Method: site spread σ² = between-site² + month-to-month²/effective months + logger error² + reference error². Country tier variance v = corridor²/K + σ²/n, pooled across four countries with a normal hierarchical model (known variances). Devices per tier follow a binomial loss allowance. Travelling loggers: 2 leg types × 2 seasons, season-one losses replaced. Matches the method note’s Python code at the central inputs (215 devices at ±1.5 °C). These are design targets built on assumptions, not guarantees.</p>
+</section>
+<script>
+{
+const Z95=1.959963984540054;
+function mEff(m,rho){let s=m;for(let l=1;l<m;l++)s+=2*(m-l)*Math.pow(rho,l);return m*m/s;}
+function siteSD(p){const ss=p.acc/Math.sqrt(3);return Math.sqrt(p.sb**2+p.sw**2/mEff(p.m,p.rho)+ss**2+p.sr**2);}
+function dataVar(n,K,s,sc){return sc*sc/K+s*s/n;}
+function poolSD(v,tau,G){const vm=1/(G/(tau*tau+v));const V=1/(1/v+1/(tau*tau));const w=V/(tau*tau);return Math.sqrt(V+w*w*vm);}
+function hwFor(n,K,s,p){return Z95*poolSD(dataVar(n,K,s,p.sc),p.tau,4);}
+function nFor(E,K,s,p){for(let n=Math.max(2,2*K);n<=200;n++){if(hwFor(n,K,s,p)<=E)return n;}return null;}
+function binomSF(u,k,q){/* P(X>=u), X~Bin(k,q) */let tot=0,pm=Math.pow(1-q,k);for(let x=0;x<=k;x++){if(x>=u)tot+=pm;pm=pm*(k-x)/(x+1)*(q/(1-q||1e-12));}return tot;}
+function deploy(u,loss,prob){if(u<=0)return 0;if(loss<=0)return u;let k=u;while(binomSF(u,k,1-loss)<prob&&k<2000)k++;return k;}
+const COUNTRIES=[{name:'Kenya',N:7,hot:false},{name:'Nigeria',N:400,hot:true},{name:'Senegal',N:85,hot:true},{name:'India',N:400,hot:true}];
+function travel(p){const k=deploy(p.runs,p.lt,p.prob);const s1=2*k;return{runs:4*k,loggers:s1+Math.ceil(p.lt*s1)};}
+function design(E,p,Kmin=2,Kmax=6){const s=siteSD(p);let best=null;
+ for(let K=Kmin;K<=Kmax;K++){const n=nFor(E,K,s,p);if(n==null)continue;const tr=travel(p);let rows=[];
+  for(const c of COUNTRIES){let ns=n;if(c.N<=Math.ceil(1.5*ns))ns=c.N;ns=Math.min(ns,c.N);
+   const census=2+(p.port?2:0),outd=K+(c.hot?1:0),dup=c.hot?1:0,spares=Math.ceil(p.lf*(census+outd+dup));
+   const dS=deploy(ns,p.lf,p.prob),dN=deploy(n,p.lf,p.prob);
+   const fixed=dS+2*dN+census+outd+dup+spares;
+   rows.push({name:c.name,K,stores:ns,n,usable:ns+2*n,lossx:(dS-ns)+2*(dN-n),census,outd,dup,spares,fixed,runs:tr.runs,travel:tr.loggers,devices:fixed+tr.loggers});}
+  const tot=rows.reduce((a,r)=>a+r.devices,0);
+  if(!best||tot<best.total)best={K,n,hw:hwFor(n,K,s,p),rows,total:tot,sigma:s};}
+ return best;}
+
+
+const DEF={E:1.5,sb:1.5,sc:0.75,tau:1.0,sw:1.0,rho:0.5,m:3,acc:0.5,sr:0.5,lf:0.20,lt:0.35,prob:0.80,runs:3,port:true};
+const SC=[
+{id:'central',name:'Method note',d:'Two corridors, ±1.5 °C, central inputs',p:{...DEF}},
+{id:'lean',name:'Lean',d:'2 journey runs, 25% travel loss, no port',p:{...DEF,runs:2,lt:0.25,port:false}},
+{id:'loose',name:'Looser target',d:'±2.0 °C for each country and tier',p:{...DEF,E:2.0}},
+{id:'tight',name:'Top shelf',d:'±1.0 °C for each country and tier',p:{...DEF,E:1.0}},
+{id:'breach',name:'Breach checks only',d:'1 journey run per leg type and season',p:{...DEF,runs:1}},
+{id:'calm',name:'Stores alike',d:'Between-site spread 1.0 °C',p:{...DEF,sb:1.0}},
+{id:'wild',name:'Stores vary a lot',d:'Between-site spread 2.5 °C',p:{...DEF,sb:2.5}},
+{id:'loss',name:'Heavy losses',d:'27% fixed, 45% travelling lost',p:{...DEF,lf:0.27,lt:0.45}}];
+const PRE=Object.fromEntries(SC.map(x=>[x.id,x.p]));
+const ids=Object.keys(DEF).filter(k=>k!=='port');
+const fmt={E:v=>'±'+(+v).toFixed(1)+' °C',sb:v=>(+v).toFixed(1)+' °C',sc:v=>(+v).toFixed(2)+' °C',tau:v=>(+v).toFixed(2)+' °C',sw:v=>(+v).toFixed(1)+' °C',rho:v=>(+v).toFixed(2),m:v=>v+' mo',acc:v=>'±'+(+v).toFixed(2)+' °C',sr:v=>(+v).toFixed(2)+' °C',lf:v=>Math.round(v*100)+'%',lt:v=>Math.round(v*100)+'%',prob:v=>Math.round(v*100)+'%',runs:v=>v};
+const $=id=>document.getElementById(id);
+function setAll(p){for(const k of ids)$(k).value=p[k];$('port').checked=!!p.port;}
+function read(){const p={};for(const k of ids)p[k]=+$(k).value;p.port=$('port').checked;return p;}
+let saved=null;try{saved=JSON.parse(localStorage.getItem('shield-calc')||'null')}catch(e){}
+setAll(saved?{...DEF,...saved}:DEF);
+const COL=['var(--red)','var(--redt)','var(--g1)','var(--g2)','var(--g3)','var(--rule)','var(--navy)'];
+const NAMES=['Usable fixed sites','Extra for losses','Port and national store','Outdoor references','Hot-site duplicates','Spares','Travelling loggers'];
+function upd(){
+ const p=read();for(const k of ids)$('o_'+k).textContent=fmt[k](p[k]);
+ try{localStorage.setItem('shield-calc',JSON.stringify(p))}catch(e){}
+ const d=design(p.E,p);
+ $('sig').textContent=siteSD(p).toFixed(2)+' °C';
+ if(!d){$('tot').textContent='–';$('kK').textContent='–';$('kN').textContent='–';$('kH').textContent='–';$('bar').innerHTML='';$('leg').innerHTML='';
+  $('note').innerHTML='<div class="warn">This target can’t be reached with up to six corridors and 200 sites per tier. Loosen the target or the spreads.</div>';$('tbl').innerHTML='';draw1(p);draw2(p);return;}
+ $('tot').textContent=d.total;$('kK').textContent=d.K;$('kN').textContent=d.n;$('kH').textContent='±'+d.hw.toFixed(2)+' °C';
+ const S=k=>d.rows.reduce((a,r)=>a+r[k],0);
+ const parts=[S('usable'),S('lossx'),S('census'),S('outd'),S('dup'),S('spares'),S('travel')];
+ $('bar').innerHTML=parts.map((v,i)=>`<div style="width:${(v/d.total*100).toFixed(2)}%;background:${COL[i]}" title="${NAMES[i]}: ${v}"></div>`).join('');
+ $('leg').innerHTML=parts.map((v,i)=>`<span><i style="background:${COL[i]}"></i>${NAMES[i]}<b>${v}</b></span>`).join('');
+ const runs=d.rows[0].runs*4;
+ $('note').innerHTML=`<p class="small" style="margin-top:10px">${S('travel')} travelling loggers cover ${runs} scheduled runs. ${d.hw<p.E-0.25?'The design beats the target because two corridors is the minimum.':''}</p>`;
+ $('tbl').innerHTML='<thead><tr><th>Country</th><th>Stores</th><th>Sites per tier</th><th>Fixed to deploy</th><th>Travelling</th><th>Devices</th></tr></thead><tbody>'+
+  d.rows.map(r=>`<tr><td>${r.name}</td><td>${r.stores}</td><td>${r.n}</td><td>${r.fixed}</td><td>${r.travel}</td><td>${r.devices}</td></tr>`).join('')+
+  `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td>${S('fixed')}</td><td>${S('travel')}</td><td>${d.total}</td></tr></tfoot>`;
+ draw1(p);draw2(p);chk();mark();
+}
+function axes(W,H,m,xs,ys,xl,yl,xt,yt){let s='';for(const v of yt){const y=ys(v);s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--rule)"/><text x="${m.l-8}" y="${y+4}" text-anchor="end" font-size="12" fill="var(--soft)">${yl(v)}</text>`;}
+ for(const v of xt){s+=`<text x="${xs(v)}" y="${H-m.b+18}" text-anchor="middle" font-size="12" fill="var(--soft)">${xl(v)}</text>`;}
+ s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--soft)"/>`;return s;}
+function draw1(p){const s=$('f1'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const m={l:48,r:16,t:16,b:40};
+ const Es=[];for(let e=10;e<=25;e++)Es.push(e/10);const pts=Es.map(E=>({E,d:design(E,p)})).filter(o=>o.d);
+ if(!pts.length){s.innerHTML='';return;}const ymax=Math.max(...pts.map(o=>o.d.total))*1.1;
+ const xs=E=>m.l+(E-1)/1.5*(W-m.l-m.r),ys=v=>H-m.b-v/ymax*(H-m.t-m.b);
+ const step=ymax>600?200:ymax>300?100:50;const yt=[];for(let v=0;v<=ymax;v+=step)yt.push(v);
+ let g=axes(W,H,m,xs,ys,v=>'±'+v.toFixed(1),v=>v,[1,1.5,2,2.5],yt);
+ g+=`<path d="${pts.map((o,i)=>(i?'L':'M')+xs(o.E)+' '+ys(o.d.total)).join('')}" fill="none" stroke="var(--navy)" stroke-width="2.5" stroke-linejoin="round"/>`;
+ const cur=pts.find(o=>Math.abs(o.E-p.E)<1e-9);
+ if(cur)g+=`<circle cx="${xs(cur.E)}" cy="${ys(cur.d.total)}" r="7" fill="var(--red)"/><text x="${xs(cur.E)+10}" y="${ys(cur.d.total)-10}" font-size="13" font-weight="700" fill="var(--ink)">${cur.d.total}</text>`;
+ g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${ys(62)}" y2="${ys(62)}" stroke="var(--soft)" stroke-dasharray="5 5"/><text x="${W-m.r}" y="${ys(62)-6}" text-anchor="end" font-size="12" fill="var(--soft)">MVP, 62</text>`;
+ g+=`<text x="${(W+m.l)/2}" y="${H-4}" text-anchor="middle" font-size="12" fill="var(--soft)">Target half-width (°C)</text>`;s.innerHTML=g;}
+function draw2(p){const s=$('f2'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const m={l:52,r:84,t:16,b:40};const sg=siteSD(p);
+ const ns=[];for(let n=2;n<=30;n++)ns.push(n);const series=[1,2,3].map(K=>ns.filter(n=>n>=2*K).map(n=>({n,h:hwFor(n,K,sg,p)})));
+ const all=series.flat().map(o=>o.h);const ymax=Math.max(...all,p.E)*1.08,ymin=Math.min(...all,p.E)*0.9;
+ const xs=n=>m.l+(n-2)/28*(W-m.l-m.r),ys=v=>H-m.b-(v-ymin)/(ymax-ymin)*(H-m.t-m.b);
+ const yt=[];for(let v=Math.ceil(ymin*2)/2;v<=ymax;v+=0.5)yt.push(v);
+ let g=axes(W,H,m,xs,ys,v=>v,v=>'±'+v.toFixed(1),[2,10,20,30],yt);
+ g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${ys(p.E)}" y2="${ys(p.E)}" stroke="var(--red)" stroke-dasharray="6 5"/><text x="${m.l+6}" y="${ys(p.E)-6}" font-size="12" fill="var(--red)">target ±${p.E.toFixed(1)}</text>`;
+ const st=[['var(--g2)',2,''],['var(--navy)',3,''],['var(--g2)',2,'6 5']];
+ series.forEach((ser,i)=>{const [c,w,da]=st[i];g+=`<path d="${ser.map((o,j)=>(j?'L':'M')+xs(o.n)+' '+ys(o.h)).join('')}" fill="none" stroke="${c}" stroke-width="${w}" ${da?`stroke-dasharray="${da}"`:''}/>`;
+  const l=ser[ser.length-1];g+=`<text x="${xs(l.n)+6}" y="${ys(l.h)+4+(i===2?8:i===0?-4:0)}" font-size="12" font-weight="${i===1?700:500}" fill="var(--ink)">${i+1} corridor${i?'s':''}</text>`;});
+ g+=`<text x="${(W+m.l-m.r)/2}" y="${H-4}" text-anchor="middle" font-size="12" fill="var(--soft)">Usable sites per tier, per country</text>`;s.innerHTML=g;}
+function chk(){const p=read(),K=Math.max(1,Math.round(+$('cK').value||1)),n=Math.max(1,Math.round(+$('cN').value||1));const sg=siteSD(p);
+ const v=sg*sg/n+p.sc*p.sc/K;const pooled=hwFor(n,K,sg,p),alone=Z95*Math.sqrt(v);
+ $('cOut').innerHTML=`Pooled: <b>±${pooled.toFixed(2)} °C</b> · on its own: ±${alone.toFixed(2)} °C<br><span class="small">${pooled<=p.E?'Meets':'Misses'} your ±${p.E.toFixed(1)} °C target.</span>`;}
+for(const k of ids)$(k).addEventListener('input',upd);$('port').addEventListener('change',upd);$('cK').addEventListener('input',chk);$('cN').addEventListener('input',chk);
+$('scen').innerHTML=SC.map(x=>{const d=design(x.p.E,x.p);return `<button type="button" data-p="${x.id}"><b>${x.name}</b><strong>${d?d.total:'–'}</strong><span>${x.d}</span></button>`;}).join('');
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{setAll(PRE[b.dataset.p]);upd();}));
+function mark(){const p=read();let hit=null;for(const x of SC){if(Object.keys(DEF).every(k=>k==='port'?!!x.p.port===p.port:Math.abs(x.p[k]-p[k])<1e-9)){hit=x.id;break;}}
+ document.querySelectorAll('[data-p]').forEach(b=>{b.classList.toggle('on',b.dataset.p===hit);b.setAttribute('aria-pressed',b.dataset.p===hit);});
+ $('scenNote').textContent=hit?'':'Custom settings: you have moved the dials away from every scenario.';}
+const ro1=new ResizeObserver(()=>{const p=read();draw1(p);draw2(p);});ro1.observe($('f1'));ro1.observe($('f2'));
+upd();
+}
+</script>
+</body></html>
