@@ -61,13 +61,42 @@ button:hover{border-color:var(--navy)}
 .fx small{font-size:12.5px;color:var(--soft);font-weight:400}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chips button{font-weight:500;font-size:13.5px;min-height:40px}
+.headline{font-size:18px;margin:14px 0 0;padding:12px 16px;border-left:4px solid var(--red);background:var(--card);border-radius:0 10px 10px 0}
+.start{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 4px}
+@media(max-width:760px){.start{grid-template-columns:minmax(0,1fr)}}
+.start div{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:12px 14px}
+.start b{flex:none;width:30px;height:30px;border-radius:50%;background:#0f1f2c;color:#F3F4F5;display:flex;align-items:center;justify-content:center;font-size:15px}
+.start p{margin:0;font-size:14.5px}
+.gloss{margin:10px 0 0;font-size:14.5px}
+.gloss summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.gloss dl{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:6px 16px;margin:8px 0 0;background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:12px 16px}
+@media(max-width:560px){.gloss dl{grid-template-columns:minmax(0,1fr)}}
+.gloss dt{font-weight:700}.gloss dd{margin:0}
 </style>
 <section class="band">
 <h1>How many sensors does SHIELD need? Pick a scenario, then move the dials</h1>
 <p class="soft">The decision rule from the method note, live in your browser. It finds the number of supply corridors and sites per tier that hits your precision target in all four countries with the fewest devices. Or set a design yourself and see how precise it is.</p>
+<div class="start">
+<div><b>1</b><p>Pick a scenario. The big number is how many loggers that design needs across the four countries.</p></div>
+<div><b>2</b><p>Check the deliverables panel: does this design and logging window give the project what it promised?</p></div>
+<div><b>3</b><p>Look at the map to see where the loggers would go, then move the dials to test the assumptions.</p></div>
+</div>
+<details class="gloss"><summary>Terms used on this page</summary>
+<dl>
+<dt>Corridor</dt><dd>One supply route in a country: a regional store and the district stores, clinics and dispensing points it supplies.</dd>
+<dt>Tier</dt><dd>A level of the supply chain: store, facility (clinic or hospital) or dispensing point.</dd>
+<dt>Offset</dt><dd>How much hotter it is inside a store or vehicle than outside. Satellites give the outside; loggers give the offset.</dd>
+<dt>Half-width (margin of error)</dt><dd>How sure we are of a country’s average offset for a tier. ±1.5 °C means the true value is very likely within 1.5 °C either way.</dd>
+<dt>Pooling</dt><dd>The model learns from all four countries together, so each country needs fewer loggers than it would alone.</dd>
+<dt>Draft DOE plan (MVP)</dt><dd>The consortium’s first design of experiments: one corridor per country, 62 devices as planned.</dd>
+<dt>Tranche</dt><dd>A batch of loggers. Tranche 1 is the hot corridor in each country; tranche 2 the rest, sized after the first hot season.</dd>
+<dt>ERA5</dt><dd>A global weather reanalysis: hourly outdoor temperature on a grid, from 1940 to today.</dd>
+<dt>Loss allowance</dt><dd>Extra loggers bought because some get lost, broken or moved. The page buys enough for an 80% chance of keeping the planned sites.</dd>
+</dl></details>
 <h2 style="margin-top:18px">Scenarios</h2>
 <div class="scen" id="scen" role="group" aria-label="Scenarios"></div>
 <p class="small" id="scenNote" style="margin-top:8px"></p>
+<p class="headline" id="headline" aria-live="polite"></p>
 <div class="mode" role="group" aria-label="How the design is chosen"><button type="button" id="mRule" aria-pressed="true">Let the rule choose</button><button type="button" id="mFix" aria-pressed="false">Set the design myself</button></div>
 <div class="card fixed" id="fixedBox">
 <div class="fx">
@@ -108,6 +137,41 @@ button:hover{border-color:var(--navy)}
 .mlab{font-size:15px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
 .mlab.soft{font-weight:500;fill:var(--soft);font-size:13.5px}
 </style>
+<style>
+.dw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media(max-width:920px){.dw{grid-template-columns:minmax(0,1fr)}}
+.ep{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.ep li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 10px;align-items:start;font-size:14.5px}
+.ep .st{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#FBFCFC}
+.ep .ok{background:var(--navy);color:var(--card)}.ep .part{background:var(--g1);color:var(--card)}.ep .no{background:#cd1a1b;color:#FBFCFC}
+.ep b{display:block}.ep span.why{font-size:13px;color:var(--soft)}
+.ep .src{font-size:12px;color:var(--soft);white-space:nowrap}
+.epsum{font-weight:700;font-size:16px;margin:4px 0 0}
+.wopt{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px}
+.wopt button{font-weight:500;font-size:13.5px;min-height:40px;text-align:left}
+.wopt button[aria-pressed=true]{border:2px solid var(--red);padding:7px 13px}
+.hrow{display:grid;grid-template-columns:7.2em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13.5px;margin:3px 0}
+.hrow .trk{height:12px;background:light-dark(#E8ECEF,#1c3346);border-radius:6px;position:relative}
+.hrow .fl{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--navy)}
+.hrow.inland span:first-child{font-weight:700}
+.hrow.inland .fl{background:#cd1a1b}
+.hrow b{text-align:right;font-variant-numeric:tabular-nums}
+.hgrp{font-size:12.5px;font-weight:700;color:var(--soft);margin:8px 0 2px}
+</style>
+<section class="band" style="padding-top:0" id="delivSec">
+<div class="dw">
+<div class="card"><h2 id="m-deliv-h">Does this design deliver what the project promised?</h2>
+<p class="small">Each line is a test built from what the Unitaid workplan says the logger work will do (Activities 1.3 and 1.6). The thresholds are the method note’s working positions: ✓ met, ~ partly met, ✗ not met. <a href="#m-deliv">How each is tested</a></p>
+<p class="epsum" id="epSum"></p>
+<ul class="ep" id="ep"></ul></div>
+<div class="card"><h2>When the loggers run</h2>
+<p class="small">Share of each site’s hottest days (top 10% of daily maximum temperature, ERA5 2010–24) that fall inside the logging window. Red bars are the seven hot sites the model most needs. <a href="#m-window">Method</a></p>
+<div class="wopt" id="wopt" role="group" aria-label="Logging window"></div>
+<p class="small" id="wNote" style="margin:0 0 6px"></p>
+<div id="hbars"></div></div>
+</div>
+</section>
+
 <section class="band mapsec" id="mapSec" aria-labelledby="mapH">
 <div class="maphead"><h2 id="mapH">Where the loggers would go, and who the corridors reach</h2><a href="#m-map" class="small">How the map is drawn</a></div>
 <p class="mapsum" id="mapSum" style="margin-top:6px"></p>
@@ -163,6 +227,7 @@ input[type=range]{grid-column:1/-1;width:100%;accent-color:#cd1a1b;height:30px}
 <div class="top">
 <div class="card ctl" id="ctl">
 <label class="d">Precision target, each country and tier (95%)<output id="o_E"></output><input type="range" id="E" min="0.8" max="2.5" step="0.1"><small>Up: a looser target, so fewer corridors, sites and devices. Down: tighter, so more of each. The note suggests ±1.5 °C. <a href="#m-target">Method</a></small></label>
+<p class="small" style="margin:0">The dials below the target are assumptions from the method note. Leave them as they are unless you have evidence; “What moves the count most” shows which ones matter.</p>
 <div class="grp">How much sites differ</div>
 <label class="d">Between-site spread<output id="o_sb"></output><input type="range" id="sb" min="0.5" max="3" step="0.1"><small>Up: stores differ more from each other, so each tier needs more sites. Moves the count most. <a href="#m-sigma_b">Method</a></small></label>
 <label class="d">Between-corridor spread<output id="o_sc"></output><input type="range" id="sc" min="0.25" max="1.5" step="0.05"><small>Up: routes differ more, so extra corridors pay off and the rule adds them. <a href="#m-sigma_c">Method</a></small></label>
@@ -255,7 +320,7 @@ tr:target{background:var(--redt)}
 <section class="band meth">
 <h1>Method and assumptions</h1>
 <p class="soft">Everything on the dashboard comes from the SHIELD method note (working draft 0.3, 4 December 2026, Wits Planetary Health Research) and its Python code. The dashboard runs a direct port of that code, checked against it on 200 random settings.</p>
-<nav class="toc" aria-label="Sections"><a href="#m-what">What it estimates</a><a href="#m-target">The target</a><a href="#m-design">Corridors and counting</a><a href="#m-map">The map</a><a href="#m-rule">The rule</a><a href="#m-formulas">Formulas</a><a href="#m-inputs">Inputs</a><a href="#m-draft">Draft DOE plan</a><a href="#m-limits">Limits</a><a href="#m-refs">References</a></nav>
+<nav class="toc" aria-label="Sections"><a href="#m-what">What it estimates</a><a href="#m-target">The target</a><a href="#m-design">Corridors and counting</a><a href="#m-deliv">Deliverables</a><a href="#m-window">Logging window</a><a href="#m-map">The map</a><a href="#m-rule">The rule</a><a href="#m-formulas">Formulas</a><a href="#m-inputs">Inputs</a><a href="#m-draft">Draft DOE plan</a><a href="#m-limits">Limits</a><a href="#m-refs">References</a></nav>
 
 <h2 id="m-what">What the loggers estimate</h2>
 <p>Reanalysis such as ERA5-Land gives outdoor temperature at every store. It cannot say how much hotter a store or vehicle runs than the air outside. The design is sized on that gap, the hot-season indoor offset: indoor minus outdoor temperature from daily means, averaged over each site’s three warmest months. Loggers record all year. Mean kinetic temperature and hours above 30 °C at 65% or 75% humidity come from the same records.</p>
@@ -272,6 +337,22 @@ tr:target{background:var(--redt)}
 <li>Travelling loggers: 2 leg types (long distance, last mile) × 2 seasons (hot, wet). Each leg type and season schedules enough runs for the usable target, and season-one losses are replaced.</li>
 <li>Tranche split (approximate): tranche 1 is the hot corridor’s share of site loggers, all port, national store, reference, duplicate and spare loggers, and the season-one journey loggers. Tranche 2 is the rest, re-sized after the first hot season.</li>
 </ul>
+
+<h2 id="m-deliv">How the deliverables are tested</h2>
+<p>The Unitaid workplan commits the logger work to these things: deploy loggers at representative transit routes, facilities and storage nodes, including last-mile storage and dispensing points; capture variability across climatic zones, infrastructure and operational archetypes; capture data at identified times of the year to account for seasonality and across multiple seasons; characterise temperature, humidity and dwell time at each node type in each country; feed the Today Model, which is then validated before sign-off. The dashboard turns each into a test:</p>
+<ul>
+<li>Every type of node in every country: the weakest country and tier half-width meets the agreed target.</li>
+<li>Climates and set-ups: at least two corridors per country, one through a hot inland archetype. One corridor confounds climate class with that corridor.</li>
+<li>Transport legs: at least three usable runs per leg type and season to estimate exposure; one or two only show whether limits are breached.</li>
+<li>Last mile: at least two dispensing points per corridor.</li>
+<li>Hottest months: the window logs the April peak at an inland Sahel site and the May peak in northern India, and at least 80% of the hottest days at the seven hot sites (the six inland Sahel and northern India sites and Garissa). This reads the workplan’s seasonality commitment together with the consortium decision gate on a deployment window covering the hottest times at each site.</li>
+<li>Testing the model: at least two corridors, so one can be left out of the fit and predicted.</li>
+<li>Schedule: logging ends by the workplan milestone at which logger evidence feeds the Today Model (March 2028). Partly met if it ends up to two months later, which needs an agreed extension. The workplan itself assumes a full 12 months of logging is outside the schedule and that validated proxy data fill missing months.</li>
+</ul>
+<p>The thresholds are the method note’s working positions. The precision target itself is still to be agreed by the consortium. Not tested here because every design does them: humidity and dwell time are logged with temperature at every site. Not tested here because they sit outside sizing: reverse logistics between deployment cycles, embedding the protocols in routine programmes and storage at community level.</p>
+
+<h2 id="m-window">The logging window</h2>
+<p>For each site, a hot day is a day at or above the site’s 90th percentile of daily maximum temperature in ERA5 reanalysis, 2010–2024 (via Open-Meteo, accessed 9 December 2026). The bar shows the share of those days that fall in calendar months the window covers, counting at most 12 months. ERA5 runs cooler than storerooms and gives one grid point per site, so the shares describe when the heat comes and say nothing about storeroom temperatures. At the six inland sites these shares match an earlier Wits analysis within one percentage point; coastal sites differ by up to 13 points because of grid point and data version.</p>
 
 <h2 id="m-map">How the map is drawn</h2>
 <p>The map shows what a design means on the ground. It is a sketch for discussion: no site has been chosen yet.</p>
@@ -403,7 +484,7 @@ function scoreTiers(K, ns, nf, nd, p) {
 }
 
 const INPUTS = {"sigma_b": {"value": 1.5, "range": [1.0, 2.5], "unit": "°C", "basis": "ASSUMPTION bracketed by field data. Between-site SD of the hot-season indoor offset within one country x tier x corridor. Upper bracket: SD of 9-month mean storage temperature across 27 facility stores in three Malawi districts, about 2.4 °C, which also contains district climate and ownership differences (Khuluza et al. 2023, derived from the reported 95% CI).", "value_s": "1.5", "range_s": "1.0 to 2.5"}, "sigma_w": {"value": 1.0, "range": [0.5, 1.5], "unit": "°C", "basis": "ASSUMPTION. Month-to-month residual of a site's offset after outdoor adjustment. The mean indoor-outdoor gap in Limpopo clinic waiting rooms moved from 3-5 °C (Dec-Apr) to 1-2 °C (May) (Wright et al. 2017), so the offset itself is seasonal.", "value_s": "1.0", "range_s": "0.5 to 1.5"}, "rho": {"value": 0.5, "range": [0.3, 0.7], "unit": "-", "basis": "ASSUMPTION. Lag-1 autocorrelation of monthly residuals.", "value_s": "0.5", "range_s": "0.3 to 0.7"}, "m_hot": {"value": 3, "unit": "months", "basis": "Estimand is the hot-season offset: the three warmest months at each site (for example March-May in the inland Sahel, April-June on the Indo-Gangetic plain).", "value_s": "3"}, "sigma_s": {"value": 0.289, "unit": "°C", "basis": "Logger accuracy ±0.5 °C (LogTag HAXO-8 as used by Albertini et al. 2012), treated as uniform error.", "value_s": "0.289"}, "sigma_r": {"value": 0.5, "range": [0.3, 1.0], "unit": "°C", "basis": "ASSUMPTION. Error in the outdoor side of the offset at sites without their own shielded reference, after ERA5-Land is bias-corrected to the nearest corridor reference.", "value_s": "0.5", "range_s": "0.3 to 1.0"}, "sigma_c": {"value": 0.75, "range": [0.5, 1.0], "unit": "°C", "basis": "ASSUMPTION. Between-corridor SD of a tier's mean offset within a country (shared management, building stock and supplier along one corridor).", "value_s": "0.75", "range_s": "0.5 to 1.0"}, "tau": {"value": 1.0, "range": [0.5, 1.5], "unit": "°C", "basis": "ASSUMPTION. Between-country SD of a tier's mean offset; also used between classes.", "value_s": "1.0", "range_s": "0.5 to 1.5"}, "loss_fixed": {"value": 0.2, "range": [0.07, 0.27], "unit": "-", "basis": "Fixed loggers with no usable hot-season record. Research studies lost 2 of 29 (Khuluza et al. 2023) and 3 of 11 (Wright et al. 2017); 20% allows for operational loss.", "value_s": "0.2", "range_s": "0.07 to 0.27"}, "loss_travel": {"value": 0.35, "range": [0.25, 0.45], "unit": "-", "basis": "ASSUMPTION. Travelling loggers not returned or not started.", "value_s": "0.35", "range_s": "0.25 to 0.45"}, "prob_enough": {"value": 0.8, "unit": "-", "basis": "Chance that each tier keeps its target number of usable records.", "value_s": "0.8"}, "sigma_j": {"value": 3.0, "range": [2.0, 5.0], "unit": "°C", "basis": "ASSUMPTION. Journey-to-journey SD of mean journey temperature on one leg type. Albertini et al. (2012) report only within-journey ranges (for example 24.4-43 °C over 9 Burkina Faso truck runs).", "value_s": "3.0", "range_s": "2.0 to 5.0"}, "tau_j": {"value": 1.0, "unit": "°C", "basis": "ASSUMPTION. Between-country SD of a leg type's mean.", "value_s": "1.0"}, "runs": {"value": 3, "unit": "per leg type, season and country", "basis": "Default; MVP has 2.", "value_s": "3"}};
-const DEF = { mode: 'rule', E: 1.5, sb: 1.5, sc: 0.75, tau: 1.0, sw: 1.0, rho: 0.5, m: 3, acc: 0.5, sr: 0.5, lf: 0.20, lt: 0.35, prob: 0.80, runs: 3, port: true, K: 2, ns: 6, nf: 6, nd: 6 };
+const DEF = { win: 'B', mode: 'rule', E: 1.5, sb: 1.5, sc: 0.75, tau: 1.0, sw: 1.0, rho: 0.5, m: 3, acc: 0.5, sr: 0.5, lf: 0.20, lt: 0.35, prob: 0.80, runs: 3, port: true, K: 2, ns: 6, nf: 6, nd: 6 };
 const DIALS = ['E', 'sb', 'sc', 'tau', 'sw', 'rho', 'm', 'acc', 'sr', 'lf', 'lt', 'prob', 'runs'];
 const FIX = ['K', 'ns', 'nf', 'nd'];
 const LIM = { K: [1, 10], ns: [1, 60], nf: [1, 60], nd: [1, 60] };
@@ -420,18 +501,19 @@ const SC = [
  { id: 'loss', name: 'Heavy losses', d: '27% fixed, 45% travelling lost', p: { ...DEF, lf: 0.27, lt: 0.45 } },
  { id: 'draft', name: 'Draft DOE plan (MVP)', d: 'One corridor, 2 / 3 / 2 sites, 2 journey runs', p: { ...DEF, mode: 'fixed', runs: 2, K: 1, ns: 2, nf: 3, nd: 2 }, stated: 62 }
 ];
+SC.forEach(s => delete s.p.win);
 const T3 = [['Base case', 2, 3, 2], ['One fewer regional warehouse', 1, 3, 2], ['Add a third regional warehouse', 3, 3, 2], ['Add two facilities', 2, 5, 2], ['Add two dispensing points', 2, 3, 4], ['All node additions', 3, 5, 4]];
 const RANGES = { sb: [1.0, 2.5, 'Between-site spread'], sw: [0.5, 1.5, 'Month-to-month variation'], rho: [0.3, 0.7, 'Autocorrelation'], sr: [0.3, 1.0, 'Outdoor reference error'], sc: [0.5, 1.0, 'Between-corridor spread'], tau: [0.5, 1.5, 'Between-country spread'], lf: [0.07, 0.27, 'Fixed loggers lost'], lt: [0.25, 0.45, 'Travelling loggers lost'] };
 const fmt = { E: v => '±' + (+v).toFixed(1) + ' °C', sb: v => (+v).toFixed(1) + ' °C', sc: v => (+v).toFixed(2) + ' °C', tau: v => (+v).toFixed(2) + ' °C', sw: v => (+v).toFixed(1) + ' °C', rho: v => (+v).toFixed(2), m: v => v + ' mo', acc: v => '±' + (+v).toFixed(2) + ' °C', sr: v => (+v).toFixed(2) + ' °C', lf: v => Math.round(v * 100) + '%', lt: v => Math.round(v * 100) + '%', prob: v => Math.round(v * 100) + '%', runs: v => String(v) };
 const LBL = { E: 'Target', sb: 'Between-site', sc: 'Between-corridor', tau: 'Between-country', sw: 'Month-to-month', rho: 'Autocorrelation', m: 'Months', acc: 'Logger accuracy', sr: 'Reference error', lf: 'Fixed loss', lt: 'Travel loss', prob: 'Keep-sites chance', runs: 'Journey runs', port: 'Port', mode: 'Design', K: 'Corridors', ns: 'Store sites', nf: 'Facility sites', nd: 'Dispensing sites' };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let mode = 'rule';
-function setAll(p) { for (const k of DIALS) $(k).value = p[k]; for (const k of FIX) $(k).value = p[k]; $('port').checked = !!p.port; setMode(p.mode || 'rule', false); }
-function read() { const p = { mode }; for (const k of DIALS) p[k] = +$(k).value; for (const k of FIX) p[k] = clampF(k, $(k).value); p.port = $('port').checked; return p; }
+let mode = 'rule', win = 'B';
+function setAll(p) { if (p.win && WIN[p.win]) win = p.win; for (const k of DIALS) $(k).value = p[k]; for (const k of FIX) $(k).value = p[k]; $('port').checked = !!p.port; setMode(p.mode || 'rule', false); }
+function read() { const p = { mode, win }; for (const k of DIALS) p[k] = +$(k).value; for (const k of FIX) p[k] = clampF(k, $(k).value); p.port = $('port').checked; return p; }
 function setMode(m, run = true) { mode = m; $('mRule').setAttribute('aria-pressed', m === 'rule'); $('mFix').setAttribute('aria-pressed', m === 'fixed'); $('fixedBox').classList.toggle('show', m === 'fixed'); if (run) upd(); }
-function fromQuery() { const q = new URLSearchParams(location.search); if (![...q.keys()].length) return null; const p = { ...DEF }; for (const k of DIALS) if (q.has(k)) p[k] = clampD(k, q.get(k)); for (const k of FIX) if (q.has(k)) p[k] = clampF(k, q.get(k)); if (q.has('port')) p.port = q.get('port') === '1'; if (q.get('mode') === 'fixed') p.mode = 'fixed'; return p; }
-function toQuery(p) { const q = new URLSearchParams(); q.set('mode', p.mode); for (const k of DIALS) q.set(k, p[k]); q.set('port', p.port ? '1' : '0'); if (p.mode === 'fixed') for (const k of FIX) q.set(k, p[k]); return q.toString(); }
+function fromQuery() { const q = new URLSearchParams(location.search); if (![...q.keys()].length) return null; const p = { ...DEF }; for (const k of DIALS) if (q.has(k)) p[k] = clampD(k, q.get(k)); for (const k of FIX) if (q.has(k)) p[k] = clampF(k, q.get(k)); if (q.has('port')) p.port = q.get('port') === '1'; if (q.get('mode') === 'fixed') p.mode = 'fixed'; if (q.has('win') && WIN[q.get('win')]) p.win = q.get('win'); return p; }
+function toQuery(p) { const q = new URLSearchParams(); q.set('mode', p.mode); q.set('win', p.win); for (const k of DIALS) q.set(k, p[k]); q.set('port', p.port ? '1' : '0'); if (p.mode === 'fixed') for (const k of FIX) q.set(k, p[k]); return q.toString(); }
 function same(a, b) { return a.mode === b.mode && DIALS.every(k => Math.abs(a[k] - b[k]) < 1e-9) && !!a.port === !!b.port && (a.mode !== 'fixed' || FIX.every(k => a[k] === b[k])); }
 function evaluate(p) {
  const s = siteSD(p);
@@ -514,6 +596,311 @@ function drawMaps(p, r) {
  grid.innerHTML = cards;
  $('mapSum').innerHTML = `A sketch for discussion, with no site chosen yet. With <b>${r.K} corridor${r.K > 1 ? 's' : ''}</b> per country, the corridors run through regions home to about <b>${fmtM(totPop)} people</b>, ${(totPop / totAll * 100).toFixed(0)}% of the four countries’ population. Later corridors go to the most populous region not yet covered.`;
 }
+
+const HOT = {
+"Abuja": {
+"p90": 35.9,
+"monthly": [
+0.0505,
+0.284,
+0.4512,
+0.1725,
+0.007,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0105,
+0.0244
+]
+},
+"Chennai": {
+"p90": 34.5,
+"monthly": [
+0.0,
+0.0,
+0.0018,
+0.0389,
+0.318,
+0.3975,
+0.1855,
+0.0512,
+0.0071,
+0.0,
+0.0,
+0.0
+]
+},
+"Dakar": {
+"p90": 32.0,
+"monthly": [
+0.1029,
+0.1166,
+0.0995,
+0.0446,
+0.012,
+0.0034,
+0.0034,
+0.0034,
+0.0137,
+0.163,
+0.2933,
+0.1441
+]
+},
+"Delhi": {
+"p90": 39.8,
+"monthly": [
+0.0,
+0.0,
+0.0018,
+0.1682,
+0.4412,
+0.3562,
+0.0325,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+]
+},
+"Garissa": {
+"p90": 36.9,
+"monthly": [
+0.0796,
+0.2351,
+0.387,
+0.208,
+0.0398,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0199,
+0.0181,
+0.0127
+]
+},
+"Kano": {
+"p90": 38.7,
+"monthly": [
+0.0,
+0.0146,
+0.1296,
+0.4653,
+0.3741,
+0.0164,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+]
+},
+"Kaolack": {
+"p90": 39.4,
+"monthly": [
+0.0108,
+0.0594,
+0.2788,
+0.3489,
+0.241,
+0.0342,
+0.0018,
+0.0,
+0.0,
+0.0072,
+0.0126,
+0.0054
+]
+},
+"Kisumu": {
+"p90": 29.9,
+"monthly": [
+0.2163,
+0.3404,
+0.2943,
+0.0443,
+0.0018,
+0.0,
+0.0,
+0.0018,
+0.0035,
+0.0284,
+0.0071,
+0.0621
+]
+},
+"Lagos": {
+"p90": 31.0,
+"monthly": [
+0.1684,
+0.2245,
+0.2126,
+0.1548,
+0.051,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0306,
+0.1582
+]
+},
+"Maiduguri": {
+"p90": 40.2,
+"monthly": [
+0.0,
+0.0211,
+0.1895,
+0.4421,
+0.3281,
+0.0175,
+0.0018,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+]
+},
+"Mombasa": {
+"p90": 34.0,
+"monthly": [
+0.1641,
+0.3161,
+0.4111,
+0.0432,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0138,
+0.0518
+]
+},
+"Mumbai": {
+"p90": 33.4,
+"monthly": [
+0.0018,
+0.0486,
+0.2252,
+0.2288,
+0.1676,
+0.0505,
+0.0,
+0.0,
+0.0072,
+0.1477,
+0.1189,
+0.0036
+]
+},
+"Nairobi": {
+"p90": 28.3,
+"monthly": [
+0.1566,
+0.3024,
+0.3443,
+0.0674,
+0.0018,
+0.0,
+0.0,
+0.0055,
+0.0091,
+0.0801,
+0.0128,
+0.02
+]
+},
+"Patna": {
+"p90": 38.9,
+"monthly": [
+0.0,
+0.0,
+0.0217,
+0.3207,
+0.3623,
+0.2917,
+0.0036,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+]
+},
+"Tambacounda": {
+"p90": 42.5,
+"monthly": [
+0.0,
+0.026,
+0.1733,
+0.3969,
+0.3501,
+0.0537,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+]
+}
+};
+const SITES = [['Nigeria', ['Kano', 'Maiduguri', 'Abuja', 'Lagos']], ['Senegal', ['Tambacounda', 'Kaolack', 'Dakar']], ['India', ['Delhi', 'Patna', 'Mumbai', 'Chennai']], ['Kenya', ['Garissa', 'Nairobi', 'Mombasa', 'Kisumu']]];
+const INLAND = { Kano: 'sahel', Maiduguri: 'sahel', Kaolack: 'sahel', Tambacounda: 'sahel', Delhi: 'igp', Patna: 'igp', Garissa: 'kenya' };
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const mLab = M => MON[(M - 1) % 12] + ' ' + (2027 + Math.floor((M - 1) / 12));
+const WIN = {
+ A: { a: 7, b: 14, name: 'Jul 2027 to Feb 2028', tag: 'signed Gantt, 8 months' },
+ B: { a: 6, b: 15, name: 'Jun 2027 to Mar 2028', tag: 'latest draft Gantt, 10 months' },
+ E: { a: 6, b: 15, name: 'Nigeria and Kenya from May, others Jun, to Mar 2028', tag: 'staggered start', early: ['Kano', 'Maiduguri', 'Abuja', 'Lagos', 'Garissa', 'Nairobi', 'Mombasa', 'Kisumu'] },
+ C: { a: 6, b: 17, name: 'Jun 2027 to May 2028', tag: '12 months, two months past the Gantt' },
+ D: { a: 5, b: 16, name: 'May 2027 to Apr 2028', tag: '12 months, one month past the Gantt' }
+};
+const HANDOVER = 15; // workplan milestone: logger evidence feeds the Today Model (Mar 2028)
+function winFor(w, site) { const W = WIN[w]; const a = W.early && W.early.includes(site) ? 5 : W.a; return [a, W.b]; }
+function coverage(w, site) { const [a, b] = winFor(w, site); const months = new Set(); for (let M = a; M <= b && M < a + 12; M++) months.add((M - 1) % 12 + 1); let s = 0; for (const m of months) s += HOT[site].monthly[m - 1]; return Math.min(1, s); }
+function peakLogged(w, site) { const [a, b] = winFor(w, site); const pk = HOT[site].monthly.indexOf(Math.max(...HOT[site].monthly)) + 1; for (let M = a; M <= b && M < a + 12; M++) if ((M - 1) % 12 + 1 === pk) return true; return false; }
+function windowCheck(w) {
+ const inl = Object.keys(INLAND); const cov = inl.map(s => coverage(w, s));
+ const sahel = inl.filter(s => INLAND[s] === 'sahel').some(s => peakLogged(w, s)), igp = inl.filter(s => INLAND[s] === 'igp').some(s => peakLogged(w, s));
+ const minCov = Math.min(...cov), end = WIN[w].b, late = end - HANDOVER;
+ return { sahel, igp, minCov, late, end };
+}
+function endpoints(p, r) {
+ if (!r.ok) return [];
+ const K = r.K, nd = r.hand ? p.nd : r.n, wc = windowCheck(p.win);
+ const L = [];
+ L.push({ s: r.hw <= p.E + 1e-9 ? 'ok' : 'no', t: 'Every type of node measured in every country', why: `Weakest country and tier is ±${r.hw.toFixed(2)} °C against your ±${p.E.toFixed(1)} °C target.`, src: '1.3, 1.6' });
+ L.push({ s: K >= 2 ? 'ok' : 'part', t: 'Covers different climates and supply set-ups', why: K >= 2 ? `${K} corridors per country: one through a hot inland archetype and at least one more.` : 'One corridor per country sees one climate class, so the model cannot tell climate from corridor.', src: '1.3' });
+ L.push({ s: p.runs >= 3 ? 'ok' : p.runs >= 1 ? 'part' : 'no', t: 'Transport legs logged in both seasons', why: p.runs >= 3 ? `${p.runs} usable runs per leg type and season, enough to estimate journey exposure.` : p.runs >= 1 ? `${p.runs} usable run${p.runs > 1 ? 's' : ''} per leg type and season: shows whether journeys breach limits, too few to estimate how much.` : 'No journeys logged.', src: '1.3' });
+ L.push({ s: nd >= 2 * K ? 'ok' : nd >= K ? 'part' : 'no', t: 'Last mile: dispensing points logged', why: `${nd} dispensing sites per country, ${(nd / K).toFixed(nd % K ? 1 : 0)} per corridor.`, src: '1.3' });
+ L.push({ s: wc.sahel && wc.igp && wc.minCov >= 0.8 ? 'ok' : (wc.sahel || wc.igp) ? 'part' : 'no', t: 'Hottest months logged at the hot inland sites', why: `${WIN[p.win].name}: April peak in the inland Sahel ${wc.sahel ? 'logged' : 'missed'}, May peak in northern India ${wc.igp ? 'logged' : 'missed'}; the worst of the seven hot sites gets ${Math.round(wc.minCov * 100)}% of its hottest days.`, src: '1.3' });
+ L.push({ s: K >= 2 ? 'ok' : 'no', t: 'Model can be tested on a corridor it was not fitted on', why: K >= 2 ? 'Leave one corridor out, refit, and check predictions at its sites.' : 'With one corridor there is nothing held out to test against.', src: '1.6' });
+ L.push({ s: wc.late <= 0 ? 'ok' : wc.late <= 2 ? 'part' : 'no', t: 'Logger evidence reaches the Today Model on schedule', why: wc.late <= 0 ? `Logging ends ${mLab(wc.end)}, by the planned hand-over in ${mLab(HANDOVER)}.` : `Logging ends ${mLab(wc.end)}, ${wc.late} month${wc.late > 1 ? 's' : ''} after the planned hand-over in ${mLab(HANDOVER)}. Needs an agreed extension; the plan otherwise fills missing months with proxy data.`, src: '1.3, 1.6' });
+ return L;
+}
+const SYM = { ok: '✓', part: '~', no: '✗' };
+function drawDeliv(p, r) {
+ const L = endpoints(p, r);
+ $('headline').innerHTML = r.ok ? `<b>${r.total} loggers</b> across four countries: ${r.K} corridor${r.K > 1 ? 's' : ''} per country, sites per tier ${r.sites}, weakest margin of error ±${r.hw.toFixed(2)} °C. ${L.filter(e => e.s === 'ok').length} of ${L.length} deliverable tests met with ${WIN[p.win].name}. <a href="#delivSec">See the tests</a>` : 'No design reaches this target. Loosen the target or the spreads.';
+ $('ep').innerHTML = L.map(e => `<li data-s="${e.s}"><span class="st ${e.s}" aria-label="${e.s === 'ok' ? 'Met' : e.s === 'part' ? 'Partly met' : 'Not met'}">${SYM[e.s]}</span><div><b>${e.t}</b><span class="why">${e.why}</span> <span class="src">Activity ${e.src}</span></div></li>`).join('');
+ const n = L.filter(e => e.s === 'ok').length;
+ $('epSum').textContent = L.length ? `${n} of ${L.length} met.` + (L[4] && L[6] && L[4].s === 'ok' && L[6].s !== 'ok' ? ' The hottest months need a longer window than the current schedule allows.' : L[4] && L[4].s !== 'ok' && L[6].s === 'ok' ? ' The schedule holds, but the hottest months are missed.' : '') : '';
+ $('wopt').innerHTML = Object.entries(WIN).map(([k, W]) => `<button type="button" data-w="${k}" aria-pressed="${k === p.win}">${W.name}<br><span class="small">${W.tag}</span></button>`).join('');
+ document.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => { win = b.dataset.w; upd(); }));
+ const wc = windowCheck(p.win);
+ $('wNote').textContent = `${wc.sahel ? 'Logs' : 'Misses'} the April peak in the inland Sahel and ${wc.igp ? 'logs' : 'misses'} the May peak in northern India.`;
+ $('hbars').innerHTML = SITES.map(([c, ss]) => `<p class="hgrp">${c}</p>` + ss.map(s => { const v = coverage(p.win, s); return `<div class="hrow${INLAND[s] ? ' inland' : ''}" data-site="${s}" data-cov="${v.toFixed(4)}"><span>${s}</span><div class="trk"><div class="fl" style="width:${(v * 100).toFixed(1)}%"></div></div><b>${Math.round(v * 100)}%</b></div>`; }).join('')).join('');
+}
 const COL = ['var(--red)', 'var(--redt)', 'var(--g1)', 'var(--g2)', 'var(--g3)', 'var(--g4)', 'var(--navy)'];
 const NAMES = ['Usable fixed sites', 'Extra for losses', 'Port and national store', 'Outdoor references', 'Hot-site duplicates', 'Spares', 'Travelling loggers'];
 let cur = null;
@@ -525,7 +912,7 @@ function upd() {
   for (const id of ['tot', 'kK', 'kN', 'kH']) $(id).textContent = '–';
   $('tiers').innerHTML = ''; $('bar').innerHTML = ''; $('leg').innerHTML = ''; $('tbl').innerHTML = '';
   $('note').innerHTML = '<div class="warn">This target can’t be reached with up to six corridors and 200 sites per tier. Loosen the target or the spreads.</div>';
-  draw1(p); draw2(p); torn(p); mark(); drawMaps(p, r); return;
+  draw1(p); draw2(p); torn(p); mark(); drawMaps(p, r); drawDeliv(p, r); return;
  }
  $('tot').textContent = r.total; $('kK').textContent = r.K; $('kN').textContent = r.sites;
  $('kNl').textContent = r.hand ? 'usable sites, store / facility / dispensing' : 'usable sites per tier, per country';
@@ -545,7 +932,7 @@ function upd() {
  $('tbl').innerHTML = '<thead><tr><th>Country</th><th>Stores</th><th>Facilities</th><th>Dispensing</th><th>Fixed</th><th>Travelling</th><th>Devices</th></tr></thead><tbody>' +
   r.rows.map(x => `<tr><td>${x.name}</td><td>${x.stores}</td><td>${x.nf}</td><td>${x.nd}</td><td>${x.fixed}</td><td>${x.travel}</td><td>${x.devices}</td></tr>`).join('') +
   `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td>${S('fixed')}</td><td>${S('travel')}</td><td>${r.total}</td></tr></tfoot>`;
- draw1(p); draw2(p); torn(p); mark(); drawMaps(p, r);
+ draw1(p); draw2(p); torn(p); mark(); drawMaps(p, r); drawDeliv(p, r);
  document.querySelectorAll('.handnote').forEach(e => e.textContent = p.mode === 'fixed' ? `You are setting the design by hand (${r.total} devices). This panel shows what the rule would choose with the same dials.` : '');
 }
 function mark() { const p = read(); const hit = SC.find(x => same(x.p, p)); document.querySelectorAll('#scen [data-p]').forEach(b => { const on = !!hit && b.dataset.p === hit.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $('scenNote').textContent = hit ? '' : 'Custom settings: you have moved the dials away from every scenario.'; }
@@ -590,7 +977,7 @@ function drawPins() { $('cmpEmpty').style.display = pins.length ? 'none' : ''; i
  const row = (name, f) => `<tr><td>${name}</td>${ev.map(f).join('')}</tr>`;
  $('cmp').innerHTML = `<thead><tr><th></th>${ev.map((x, i) => `<th>${esc(x.name)}<br><button type="button" data-unpin="${i}" style="min-height:32px;padding:2px 8px;font-size:12px;margin-top:4px">Remove</button></th>`).join('')}</tr></thead><tbody>` +
   row('Devices', x => `<td><b>${x.r.ok ? x.r.total : '–'}</b></td>`) + row('Corridors', x => `<td>${x.r.ok ? x.r.K : '–'}</td>`) + row('Sites per tier', x => `<td>${x.r.ok ? x.r.sites : '–'}</td>`) +
-  row('Weakest half-width', x => `<td>${x.r.ok ? '±' + x.r.hw.toFixed(2) : '–'}</td>`) + row('Tranche 1 / 2', x => `<td>${x.r.ok ? x.r.t1 + ' / ' + x.r.t2 : '–'}</td>`) +
+  row('Weakest half-width', x => `<td>${x.r.ok ? '±' + x.r.hw.toFixed(2) : '–'}</td>`) + row('Logging window', x => `<td class="l small">${WIN[x.p.win || 'B'].name}</td>`) + row('Deliverables met', x => { const L = endpoints({ win: 'B', ...x.p }, x.r); return `<td>${L.filter(e => e.s === 'ok').length} of ${L.length}</td>`; }) + row('Tranche 1 / 2', x => `<td>${x.r.ok ? x.r.t1 + ' / ' + x.r.t2 : '–'}</td>`) +
   row('Differs from method note', x => `<td class="l small">${esc(Object.keys(LBL).filter(k => k === 'port' ? !!x.p.port !== DEF.port : k === 'mode' ? x.p.mode !== 'rule' : FIX.includes(k) ? (x.p.mode === 'fixed' && x.p[k] !== DEF[k]) : Math.abs(x.p[k] - DEF[k]) > 1e-9).map(k => LBL[k] + ' ' + (k === 'port' ? (x.p.port ? 'on' : 'off') : k === 'mode' ? 'set by hand' : FIX.includes(k) ? x.p[k] : fmt[k](x.p[k]))).join(', ') || 'none')}</td>`) + '</tbody>';
  $('cmp').querySelectorAll('[data-unpin]').forEach(b => b.addEventListener('click', () => { pins.splice(+b.dataset.unpin, 1); savePins(); drawPins(); })); }
 function inputsTable() { const fm = v => Array.isArray(v) ? v.join(' to ') : v;
@@ -602,7 +989,7 @@ function inputsTable() { const fm = v => Array.isArray(v) ? v.join(' to ') : v;
 function route() { const h = location.hash.slice(1); const meth = h === 'methods' || h.startsWith('m-'); $('viewD').hidden = meth; $('viewM').hidden = !meth;
  $('tabD').toggleAttribute('aria-current', !meth); $('tabM').toggleAttribute('aria-current', meth); if (meth) { $('tabM').setAttribute('aria-current', 'page'); $('tabD').removeAttribute('aria-current'); } else { $('tabD').setAttribute('aria-current', 'page'); $('tabM').removeAttribute('aria-current'); }
  if (meth) { const t = h === 'methods' ? null : document.getElementById(h); if (t) t.scrollIntoView(); else window.scrollTo(0, 0); } else { const p = read(); requestAnimationFrame(() => { draw1(p); draw2(p); }); } }
-$('scen').innerHTML = SC.map(x => { const r = evaluate(x.p); return `<button type="button" data-p="${x.id}" class="${x.stated ? 'draft' : ''}" aria-pressed="false"><b>${x.name}</b><strong>${x.stated ? x.stated : r.ok ? r.total : '–'}</strong><span>${x.d}${x.stated ? '. 62 as stated in the plan' : ''}</span></button>`; }).join('');
+$('scen').innerHTML = SC.map(x => { const r = evaluate(x.p); return `<button type="button" data-p="${x.id}" class="${x.stated ? 'draft' : ''}" aria-pressed="false"><b>${x.name}</b><strong>${x.stated ? x.stated : r.ok ? r.total : '–'}</strong><span>${x.d}${x.stated ? `. 62 as planned, ${r.ok ? r.total : '–'} with this page’s allowances` : ''}</span></button>`; }).join('');
 $('t3').innerHTML = T3.map(([n, a, b, c], i) => `<button type="button" data-t3="${i}">${n} (${a}, ${b}, ${c})</button>`).join('');
 document.querySelectorAll('#scen [data-p]').forEach(b => b.addEventListener('click', () => { setAll(SC.find(x => x.id === b.dataset.p).p); upd(); }));
 document.querySelectorAll('[data-t3]').forEach(b => b.addEventListener('click', () => { const [, a, bb, c] = T3[+b.dataset.t3]; $('K').value = 1; $('ns').value = a; $('nf').value = bb; $('nd').value = c; setMode('fixed'); }));
@@ -645,6 +1032,7 @@ const STEPS = [
  { h: 'Welcome to the SHIELD sensor dashboard', b: 'It works out how many temperature loggers SHIELD needs, and shows why. This tour takes about a minute. Leave it any time with Skip or Esc.' },
  { t: '#scen', h: 'Start from a scenario', b: 'Each card loads a full set of assumptions, and its number is the device count. Click one and it gets a red outline.' },
  { t: '.mode', h: 'Choose how the design is set', b: '“Let the rule choose” finds the design with the fewest devices that meets your target. “Set the design myself” lets you type corridors and sites per tier, including the draft plan’s Table 3 variants.' },
+ { t: '#delivSec', h: 'Check it against the workplan', b: 'The left panel tests the design against what the workplan commits to. The right panel shows which logging window catches each site’s hot season and still reaches the Today Model in time.' },
  { t: '#mapSec', h: 'See where the loggers would go', b: 'One map per country shows the corridors and logger sites by tier, tranche 1 in red and tranche 2 in navy. Reach is the share of people living in the corridor regions. The maps redraw as the design changes.' },
  { t: '#ctl', h: 'Move the dials', b: 'Each dial is one assumption. The “Up:” line says what happens when you raise it. “Method” jumps to where the value comes from. Everything updates as you move.' },
  { t: '.res', h: 'Read the answer', b: 'The big number is the total devices across four countries. The bars show each tier’s precision against your target, red if it misses. The strip below splits the devices by type.' },
